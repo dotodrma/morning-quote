@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 아침 명언</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500&family=Noto+Sans+KR:wght@300;400&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    :root {
+      --bg1: #e8edd6; --bg2: #d4e0c0; --bg3: #c8d8a8;
+      --accent: #5a8040; --text: #3a4a28; --soft: #6a8040;
+      --border: rgba(100,140,60,0.25); --badge-bg: rgba(255,255,255,0.5);
+    }
+
+    body { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:'Noto Serif KR','Georgia',serif; position:relative; overflow:hidden; background: var(--bg1); }
+
+    /* 창호지 배경 */
+    .hanji-bg {
+      position:fixed; inset:0; z-index:0;
+      background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+      transition: background 1s ease;
+    }
+    .hanji-bg::before {
+      content:''; position:absolute; inset:0;
+      background-image:
+        repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 3px),
+        repeating-linear-gradient(90deg,transparent,transparent 3px,rgba(0,0,0,0.02) 3px,rgba(0,0,0,0.02) 4px),
+        repeating-linear-gradient(45deg,transparent,transparent 6px,rgba(0,0,0,0.012) 6px,rgba(0,0,0,0.012) 7px);
+    }
+
+    /* 자연 오버레이 */
+    .nature-overlay { position:fixed; inset:0; z-index:1; pointer-events:none; transition: background 1s ease; }
+
+    /* 계절 장식 컨테이너 */
+    #season-deco { position:fixed; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
+
+    /* 낙하 애니메이션 (꽃잎/낙엽/눈꽃) */
+    .petal { position:absolute; top:-60px; animation: fallDown linear infinite; opacity:0.7; }
+    @keyframes fallDown {
+      0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity:0.8; }
+      100% { transform: translateY(110vh) translateX(var(--drift)) rotate(var(--spin)); opacity:0.2; }
+    }
+
+    /* 테두리 */
+    .border-frame { position:fixed; inset:20px; border:1px solid var(--border); z-index:3; pointer-events:none; }
+    .border-frame::before { content:''; position:absolute; inset:5px; border:1px solid rgba(0,0,0,0.05); }
+
+    /* 메인 */
+    .container { position:relative; z-index:10; text-align:center; padding:2.5rem 2rem; max-width:750px; width:90%; animation:fadeUp 1.2s ease forwards; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+    /* 날짜 */
+    .date-row { display:flex; align-items:center; justify-content:center; gap:.8rem; margin-bottom:1.6rem; }
+    .date-text { color:var(--soft); font-size:.95rem; letter-spacing:2px; font-family:'Noto Sans KR',sans-serif; font-weight:300; }
+    .date-dot { width:4px; height:4px; background:var(--border); border-radius:50%; }
+
+    /* 날씨 */
+    .weather-box { display:inline-flex; align-items:center; gap:1.5rem; background:var(--badge-bg); border:1px solid var(--border); border-radius:16px; padding:.7rem 1.6rem; margin-bottom:2rem; backdrop-filter:blur(8px); box-shadow:0 2px 12px rgba(0,0,0,0.06); }
+    .weather-location { font-family:'Noto Sans KR',sans-serif; font-size:.78rem; color:var(--soft); letter-spacing:1px; }
+    .weather-main { display:flex; align-items:center; gap:.5rem; }
+    .weather-icon { font-size:1.6rem; }
+    .weather-temp { font-size:1.1rem; color:var(--text); font-family:'Noto Sans KR',sans-serif; }
+    .weather-desc { font-size:.8rem; color:var(--soft); }
+    .weather-range { font-size:.78rem; color:var(--soft); opacity:.8; }
+    .weather-loading { font-family:'Noto Sans KR',sans-serif; font-size:.8rem; color:var(--soft); }
+
+    /* 계절 배지 */
+    .season-tag { display:inline-block; font-size:.75rem; letter-spacing:2px; color:var(--soft); opacity:.7; margin-bottom:.5rem; font-family:'Noto Sans KR',sans-serif; }
+
+    /* 출처 배지 */
+    .origin-badge { display:inline-block; background:var(--badge-bg); border:1px solid var(--border); color:var(--soft); font-size:.78rem; letter-spacing:1.5px; padding:.3rem 1rem; border-radius:12px; margin-bottom:1.6rem; font-family:'Noto Sans KR',sans-serif; font-weight:300; }
+
+    /* 따옴표 */
+    .quote-open { display:block; font-size:4.5rem; color:rgba(0,0,0,0.1); line-height:.8; margin-bottom:.8rem; }
+
+    /* 명언 */
+    .quote { color:var(--text); font-size:clamp(1.2rem,2.8vw,1.65rem); line-height:2; font-weight:400; letter-spacing:.5px; word-break:keep-all; margin-bottom:.8rem; }
+    .quote-original { color:rgba(0,0,0,0.3); font-size:clamp(.8rem,1.8vw,.95rem); line-height:1.7; font-style:italic; margin-bottom:1.8rem; }
+
+    /* 구분선 */
+    .divider { display:flex; align-items:center; justify-content:center; gap:.5rem; margin:0 auto 1.2rem; }
+    .divider-line { width:50px; height:1px; background:linear-gradient(to right,transparent,var(--border),transparent); }
+    .divider-diamond { width:6px; height:6px; background:var(--border); transform:rotate(45deg); }
+
+    /* 저자 */
+    .author { color:var(--soft); font-size:.95rem; letter-spacing:1px; font-family:'Noto Sans KR',sans-serif; font-weight:300; }
+
+    /* 하단 */
+    .footer { position:fixed; bottom:1.5rem; left:0; right:0; text-align:center; z-index:10; color:rgba(0,0,0,0.25); font-size:.75rem; font-family:'Noto Sans KR',sans-serif; letter-spacing:2px; }
+  </style>
+</head>
+<body>
+
+<div class="hanji-bg" id="hanjiBg"></div>
+<div class="nature-overlay" id="natureOverlay"></div>
+<div id="season-deco"></div>
+<div class="border-frame"></div>
+
+<div class="container">
+  <div class="date-row">
+    <div class="date-dot"></div>
+    <div class="date-text" id="dateDisplay"></div>
+    <div class="date-dot"></div>
+  </div>
+
+  <div class="weather-box" id="weatherBox">
+    <div class="weather-loading">날씨 불러오는 중...</div>
+  </div>
+
+  <div class="season-tag" id="seasonTag"></div>
+  <div class="origin-badge" id="originBadge"></div>
+  <span class="quote-open">"</span>
+  <p class="quote" id="quoteText"></p>
+  <p class="quote-original" id="quoteOriginal"></p>
+  <div class="divider"><div class="divider-line"></div><div class="divider-diamond"></div><div class="divider-line"></div></div>
+  <p class="author" id="authorText"></p>
+</div>
+
+<div class="footer">오늘 하루도 마음 편히 &nbsp;✦&nbsp; 좋은 하루 되세요</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// 명언 컬렉션
+// ══════════════════════════════════════════════════════
+const quotes = [
+  // 🌿 마음의 평안
+  { text:"서두르지 않아도 됩니다. 당신은 이미 충분히 잘하고 있습니다.", original:"", author:"— 작자 미상", origin:"🌿 명상 격언" },
+  { text:"마음이 조용할 때, 가장 깊은 지혜가 들립니다.", original:"", author:"— 선(禪) 격언", origin:"🧘 선 불교" },
+  { text:"깊이 들이쉬세요. 지금 이 순간, 당신은 살아있습니다.", original:"", author:"— 틱낫한 (Thich Nhat Hanh)", origin:"🇻🇳 베트남" },
+  { text:"평화는 멀리 있지 않습니다. 지금 이 숨결 안에 있습니다.", original:"Peace is not far away. It is in this very breath.", author:"— 틱낫한 (Thich Nhat Hanh)", origin:"🇻🇳 베트남" },
+  { text:"당신의 속도로 가도 됩니다. 경주가 아니니까요.", original:"", author:"— 작자 미상", origin:"🍃 명상 격언" },
+  { text:"하늘을 보면 걱정이 작아집니다.", original:"", author:"— 작자 미상", origin:"☁️ 자연 격언" },
+  { text:"파도는 막을 수 없지만, 파도를 타는 법을 배울 수 있습니다.", original:"You can't stop the waves, but you can learn to surf.", author:"— 존 카밧진", origin:"🇺🇸 미국" },
+  { text:"고요한 물이 깊습니다.", original:"Still waters run deep.", author:"— 영국 속담", origin:"🇬🇧 영국" },
+  { text:"지금 이 순간, 당신이 필요한 모든 것을 이미 갖고 있습니다.", original:"", author:"— 작자 미상", origin:"🌟 명상 격언" },
+  { text:"모든 것은 지나갑니다. 이것도 지나갈 것입니다.", original:"This too shall pass.", author:"— 페르시아 속담", origin:"🕌 페르시아" },
+  { text:"꽃이 피는 데 봄이 필요하듯, 당신에게도 당신만의 계절이 있습니다.", original:"", author:"— 작자 미상", origin:"🌸 동양 지혜" },
+  { text:"봄이 와야 꽃이 피듯, 때를 기다리는 것도 지혜입니다.", original:"", author:"— 한국 옛말", origin:"🇰🇷 한국" },
+  { text:"천천히 가도 괜찮습니다. 멈추지만 않으면 됩니다.", original:"", author:"— 공자 (孔子)", origin:"🇨🇳 중국" },
+  { text:"작은 기쁨을 모으면, 하루가 아름다워집니다.", original:"", author:"— 작자 미상", origin:"🌺 일본 지혜" },
+  { text:"감사하는 마음은 더 많은 것을 불러옵니다.", original:"Gratitude turns what we have into enough.", author:"— 작자 미상", origin:"🙏 명상 격언" },
+  // 👨‍👩‍👧 부모자식 관계
+  { text:"자식을 사랑하거든 길을 가르치고, 자식을 미워하거든 밥만 먹여라.", original:"", author:"— 한국 속담", origin:"🇰🇷 한국" },
+  { text:"부모는 자녀의 뿌리이고, 자녀는 부모의 날개입니다.", original:"", author:"— 작자 미상", origin:"🌳 가족 격언" },
+  { text:"당신의 자녀는 삶 자체의 아들딸입니다.", original:"Your children are the sons and daughters of Life's longing for itself.", author:"— 칼릴 지브란", origin:"🇱🇧 레바논" },
+  { text:"부모의 가슴에 상처를 주지 마라. 그 상처는 영원히 아문다.", original:"", author:"— 인도 격언", origin:"🇮🇳 인도" },
+  { text:"자식에게 물고기를 주지 말고, 물고기 잡는 법을 가르쳐라.", original:"Give a man a fish and you feed him for a day; teach him to fish and you feed him for a lifetime.", author:"— 중국 속담", origin:"🇨🇳 중국" },
+  { text:"사랑한다고 말하세요. 오늘, 지금 바로.", original:"", author:"— 작자 미상", origin:"❤️ 가족 격언" },
+  { text:"부모를 존경하는 것은 자신을 존경하는 것입니다.", original:"", author:"— 공자 (孔子)", origin:"🇨🇳 중국" },
+  { text:"집은 벽돌로 만들어지지 않고, 사랑으로 만들어집니다.", original:"A house is made of walls; a home is built with love.", author:"— 작자 미상", origin:"🏡 가족 격언" },
+  { text:"당신의 자녀에게 가장 좋은 유산은 시간입니다.", original:"", author:"— 작자 미상", origin:"⏳ 가족 격언" },
+  { text:"부모님이 계신 곳이 고향입니다.", original:"", author:"— 작자 미상", origin:"🇰🇷 한국" },
+  { text:"어머니의 손길은 어린이 마음에 닿는 가장 따뜻한 것입니다.", original:"", author:"— 작자 미상", origin:"🌸 세계 격언" },
+  // 💙 위로
+  { text:"상처 입은 곳에서 빛이 들어옵니다.", original:"The wound is the place where the Light enters you.", author:"— 루미 (Rumi)", origin:"🕌 페르시아" },
+  { text:"당신은 지금까지 모든 나쁜 날을 이겨냈습니다. 오늘도 할 수 있어요.", original:"", author:"— 작자 미상", origin:"💪 위로 격언" },
+  { text:"별을 보려면 먼저 어둠이 필요합니다.", original:"You need darkness to see the stars.", author:"— 작자 미상", origin:"🌟 위로 격언" },
+  { text:"비가 내린 뒤에야 무지개가 뜬다는 것을 기억하세요.", original:"After every storm, there is a rainbow.", author:"— 돌리 파튼", origin:"🇺🇸 미국" },
+  { text:"당신의 이야기는 아직 끝나지 않았습니다.", original:"", author:"— 작자 미상", origin:"📖 희망 격언" },
+  { text:"울어도 됩니다. 비가 내린 뒤 하늘은 더 맑아집니다.", original:"", author:"— 작자 미상", origin:"🌧️ 위로 격언" },
+  { text:"당신이 살아있다는 것만으로도 기적입니다.", original:"", author:"— 작자 미상", origin:"🌹 생명 격언" },
+  { text:"나무는 폭풍에 흔들리지만 뿌리는 흔들리지 않습니다.", original:"", author:"— 작자 미상", origin:"🌿 위로 격언" },
+  { text:"매화는 추운 겨울을 이겨내고 가장 먼저 핍니다.", original:"", author:"— 한국 옛말", origin:"🇰🇷 한국" },
+  { text:"새벽 별이 가장 밝게 빛나듯, 어려운 시간이 지나면 더 빛나게 됩니다.", original:"", author:"— 작자 미상", origin:"⭐ 위로 격언" },
+  { text:"지금 이 순간에도 당신을 응원하는 사람이 있습니다.", original:"", author:"— 작자 미상", origin:"💛 위로 격언" },
+  { text:"오늘의 당신은 충분히 좋습니다.", original:"You are enough.", author:"— 작자 미상", origin:"💗 위로 격언" },
+  { text:"당신은 생각보다 훨씬 강합니다.", original:"You are braver than you believe, stronger than you seem.", author:"— A.A. 밀른", origin:"🇬🇧 영국" },
+  { text:"바람이 거셀수록 나무 뿌리는 더 깊이 내립니다.", original:"", author:"— 작자 미상", origin:"🌲 위로 격언" },
+  { text:"당신 안에는 우주가 담겨 있습니다.", original:"", author:"— 루미 (Rumi)", origin:"🕌 페르시아" },
+  // 🤝 함께 사는 지혜
+  { text:"빨리 가려면 혼자 가고, 멀리 가려면 함께 가세요.", original:"If you want to go fast, go alone. If you want to go far, go together.", author:"— 아프리카 속담", origin:"🌍 아프리카" },
+  { text:"당신이 원하는 변화가 되세요.", original:"Be the change you wish to see in the world.", author:"— 마하트마 간디", origin:"🇮🇳 인도" },
+  { text:"작은 친절은 지구를 여러 번 돌 수 있습니다.", original:"", author:"— 작자 미상", origin:"🌍 세계 격언" },
+  { text:"우리는 모두 같은 달을 보고 있습니다.", original:"", author:"— 일본 속담", origin:"🇯🇵 일본" },
+  { text:"서로 다름을 인정하는 것이 진정한 이해의 시작입니다.", original:"", author:"— 작자 미상", origin:"🕊️ 평화 격언" },
+  { text:"따뜻한 말 한마디가 세 달의 추위도 녹입니다.", original:"", author:"— 일본 속담", origin:"🇯🇵 일본" },
+  { text:"남의 짐을 들어주는 손은 신성합니다.", original:"", author:"— 인도 격언", origin:"🇮🇳 인도" },
+  { text:"오늘 씨앗을 심으면, 내일 나무 그늘에 앉을 수 있습니다.", original:"", author:"— 작자 미상", origin:"🌳 아프리카 격언" },
+  { text:"혼자라면 꿈이지만, 함께라면 현실입니다.", original:"Alone we dream, together we achieve.", author:"— 작자 미상", origin:"🤝 공동체 격언" },
+  { text:"친절은 무료이지만 그 가치는 헤아릴 수 없습니다.", original:"Kindness is free, but its value is priceless.", author:"— 작자 미상", origin:"❤️ 세계 격언" },
+  { text:"한 아이를 키우려면 온 마을이 필요합니다.", original:"It takes a village to raise a child.", author:"— 아프리카 속담", origin:"🌍 아프리카" },
+  { text:"오늘 하루도 누군가에게 빛이 되어주세요.", original:"", author:"— 작자 미상", origin:"☀️ 공동체 격언" },
+  { text:"우리가 서로를 보살필 때, 세상은 더 나아집니다.", original:"When we take care of each other, the world gets better.", author:"— 작자 미상", origin:"🌈 공동체 격언" },
+];
+
+// ══════════════════════════════════════════════════════
+// 계절 팔레트 & 장식 시스템
+// ══════════════════════════════════════════════════════
+const SEASONS = {
+  spring: {
+    label: '🌸 봄',
+    // 봄 일별 팔레트 (90가지 변주)
+    palettes: [
+      { bg1:'#f9eef0', bg2:'#f0dde3', bg3:'#e8d0d8', accent:'#c0607a', text:'#5a2a38', soft:'#a05060', border:'rgba(200,100,120,0.25)', badge:'rgba(255,255,255,0.6)' },
+      { bg1:'#f5eef9', bg2:'#ead5f0', bg3:'#e0c8e8', accent:'#9060c0', text:'#3a2050', soft:'#8050a8', border:'rgba(160,100,200,0.25)', badge:'rgba(255,255,255,0.6)' },
+      { bg1:'#eef9f0', bg2:'#d5f0de', bg3:'#c8e8d0', accent:'#408060', text:'#1a3828', soft:'#508060', border:'rgba(80,160,100,0.25)', badge:'rgba(255,255,255,0.6)' },
+      { bg1:'#fdf5e8', bg2:'#f5e8d0', bg3:'#ecddc0', accent:'#c08040', text:'#503010', soft:'#a07030', border:'rgba(200,140,60,0.25)', badge:'rgba(255,255,255,0.6)' },
+      { bg1:'#f9f0ee', bg2:'#f0e0dc', bg3:'#e8d4d0', accent:'#c07060', text:'#502828', soft:'#a06050', border:'rgba(200,120,100,0.25)', badge:'rgba(255,255,255,0.6)' },
+    ],
+    overlay: (d) => `radial-gradient(ellipse at 20% 80%, rgba(255,150,180,0.15) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(200,120,160,0.12) 0%, transparent 55%)`,
+    makeDecos: makeCherryBlossoms,
+  },
+  summer: {
+    label: '🌿 여름',
+    palettes: [
+      { bg1:'#e8f0d8', bg2:'#d5e8c0', bg3:'#c0d8a8', accent:'#3a7030', text:'#1a3818', soft:'#4a8040', border:'rgba(60,130,50,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#dff0e8', bg2:'#c8e8d8', bg3:'#b8e0cc', accent:'#206858', text:'#0a2c24', soft:'#306858', border:'rgba(40,120,100,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#e8eef5', bg2:'#d4e4f0', bg3:'#c4d8ec', accent:'#3060a0', text:'#103050', soft:'#406090', border:'rgba(60,100,180,0.2)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#f0f8e0', bg2:'#e4f0c8', bg3:'#d8ecb8', accent:'#607020', text:'#2a3010', soft:'#708030', border:'rgba(100,130,30,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#e4f4ee', bg2:'#d0eade', bg3:'#bce4d0', accent:'#207050', text:'#083020', soft:'#308060', border:'rgba(40,130,90,0.25)', badge:'rgba(255,255,255,0.55)' },
+    ],
+    overlay: (d) => `radial-gradient(ellipse at 30% 70%, rgba(80,180,100,0.15) 0%, transparent 60%), radial-gradient(ellipse at 70% 30%, rgba(60,160,120,0.12) 0%, transparent 55%)`,
+    makeDecos: makeLotusLeaves,
+  },
+  autumn: {
+    label: '🍁 가을',
+    palettes: [
+      { bg1:'#f5e8d8', bg2:'#edd5b8', bg3:'#e0c49a', accent:'#b05820', text:'#502210', soft:'#a04820', border:'rgba(180,90,30,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#f8e8d0', bg2:'#f0d4b0', bg3:'#e8c490', accent:'#c07010', text:'#501800', soft:'#b06010', border:'rgba(200,110,10,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#f5e0d8', bg2:'#ecd0c0', bg3:'#e0c0b0', accent:'#c04830', text:'#601020', soft:'#b04030', border:'rgba(190,70,40,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#f2ece0', bg2:'#e8dcc8', bg3:'#ddd0b4', accent:'#907030', text:'#402810', soft:'#806020', border:'rgba(150,110,40,0.25)', badge:'rgba(255,255,255,0.55)' },
+      { bg1:'#f0e4d4', bg2:'#e4d4bc', bg3:'#d8c4a8', accent:'#a86028', text:'#481c00', soft:'#986020', border:'rgba(170,90,30,0.25)', badge:'rgba(255,255,255,0.55)' },
+    ],
+    overlay: (d) => `radial-gradient(ellipse at 25% 75%, rgba(220,100,30,0.15) 0%, transparent 60%), radial-gradient(ellipse at 75% 25%, rgba(200,80,20,0.12) 0%, transparent 55%)`,
+    makeDecos: makeMapleLeaves,
+  },
+  winter: {
+    label: '❄️ 겨울',
+    palettes: [
+      { bg1:'#eef2f8', bg2:'#dce8f4', bg3:'#ccdcee', accent:'#3060a8', text:'#102850', soft:'#4070a0', border:'rgba(60,100,180,0.2)', badge:'rgba(255,255,255,0.7)' },
+      { bg1:'#f2f4f8', bg2:'#e4e8f4', bg3:'#d8dff0', accent:'#5068b0', text:'#202848', soft:'#5068a0', border:'rgba(80,100,190,0.2)', badge:'rgba(255,255,255,0.7)' },
+      { bg1:'#f0f4f8', bg2:'#e0ecf4', bg3:'#d0e4f0', accent:'#2878a8', text:'#0c3058', soft:'#3878a0', border:'rgba(40,120,170,0.2)', badge:'rgba(255,255,255,0.7)' },
+      { bg1:'#f4f4f8', bg2:'#e8e8f2', bg3:'#dcdcec', accent:'#6068b8', text:'#283050', soft:'#6068a8', border:'rgba(90,95,185,0.2)', badge:'rgba(255,255,255,0.7)' },
+      { bg1:'#eef0f8', bg2:'#dce0f0', bg3:'#ccd4ec', accent:'#3858a8', text:'#0c2048', soft:'#4060a0', border:'rgba(55,90,170,0.2)', badge:'rgba(255,255,255,0.7)' },
+    ],
+    overlay: (d) => `radial-gradient(ellipse at 30% 70%, rgba(100,140,220,0.12) 0%, transparent 60%), radial-gradient(ellipse at 70% 30%, rgba(80,120,200,0.10) 0%, transparent 55%)`,
+    makeDecos: makeSnowflakes,
+  }
+};
+
+function getSeason(month) {
+  if (month >= 3 && month <= 5)  return 'spring';
+  if (month >= 6 && month <= 8)  return 'summer';
+  if (month >= 9 && month <= 11) return 'autumn';
+  return 'winter';
+}
+
+function applyPalette(p) {
+  const r = document.documentElement.style;
+  r.setProperty('--bg1', p.bg1);
+  r.setProperty('--bg2', p.bg2);
+  r.setProperty('--bg3', p.bg3);
+  r.setProperty('--accent', p.accent);
+  r.setProperty('--text', p.text);
+  r.setProperty('--soft', p.soft);
+  r.setProperty('--border', p.border);
+  r.setProperty('--badge-bg', p.badge);
+}
+
+// ── 벚꽃 ─────────────────────────────────────────────
+function makeCherryBlossoms() {
+  const deco = document.getElementById('season-deco');
+  deco.innerHTML = '';
+  // 배경 대형 벚나무 SVG
+  const treeSvg = `<svg style="position:absolute;bottom:0;left:-60px;width:340px;opacity:0.12" viewBox="0 0 300 500" xmlns="http://www.w3.org/2000/svg">
+    <rect x="140" y="200" width="20" height="300" rx="10" fill="#8B5A3A"/>
+    <ellipse cx="150" cy="180" rx="90" ry="70" fill="#FFB7C5"/>
+    <ellipse cx="100" cy="150" rx="70" ry="55" fill="#FF9BAF"/>
+    <ellipse cx="200" cy="150" rx="70" ry="55" fill="#FF9BAF"/>
+    <ellipse cx="150" cy="120" rx="80" ry="60" fill="#FFD0DB"/>
+  </svg>`;
+  const treeSvg2 = `<svg style="position:absolute;bottom:0;right:-40px;width:280px;opacity:0.1;transform:scaleX(-1)" viewBox="0 0 300 500" xmlns="http://www.w3.org/2000/svg">
+    <rect x="140" y="250" width="20" height="250" rx="10" fill="#8B5A3A"/>
+    <ellipse cx="150" cy="220" rx="80" ry="65" fill="#FFB7C5"/>
+    <ellipse cx="100" cy="190" rx="65" ry="50" fill="#FF9BAF"/>
+    <ellipse cx="200" cy="190" rx="65" ry="50" fill="#FF9BAF"/>
+    <ellipse cx="150" cy="160" rx="75" ry="58" fill="#FFD0DB"/>
+  </svg>`;
+  deco.innerHTML = treeSvg + treeSvg2;
+  // 낙화 꽃잎
+  const colors = ['#FFB7C5','#FF9BAF','#FFD0DB','#FFC0CB','#FFAABB'];
+  for (let i = 0; i < 22; i++) {
+    const el = document.createElement('div');
+    el.className = 'petal';
+    const size = 8 + Math.random() * 10;
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    const drift = (Math.random() - 0.5) * 200;
+    const spin = 180 + Math.random() * 360;
+    const dur = 6 + Math.random() * 8;
+    const delay = Math.random() * 10;
+    el.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size*0.6}px;background:${col};border-radius:50% 0 50% 0;--drift:${drift}px;--spin:${spin}deg;animation-duration:${dur}s;animation-delay:-${delay}s;opacity:0.65`;
+    deco.appendChild(el);
+  }
+}
+
+// ── 연잎·여름 ─────────────────────────────────────────
+function makeLotusLeaves() {
+  const deco = document.getElementById('season-deco');
+  const svg = `
+  <svg style="position:absolute;bottom:0;left:-30px;width:280px;opacity:0.15" viewBox="0 0 260 480" xmlns="http://www.w3.org/2000/svg">
+    <rect x="120" y="0" width="10" height="480" rx="5" fill="#3a7030" opacity="0.5"/>
+    <ellipse cx="125" cy="120" rx="4" ry="2" fill="#205020"/>
+    <ellipse cx="125" cy="120" rx="65" ry="14" transform="rotate(-30 125 120)" fill="#5a9040" opacity="0.8"/>
+    <ellipse cx="125" cy="120" rx="60" ry="12" transform="rotate(20 125 120)" fill="#4a8030" opacity="0.7"/>
+    <ellipse cx="125" cy="280" rx="4" ry="2" fill="#205020"/>
+    <ellipse cx="125" cy="280" rx="70" ry="15" transform="rotate(-25 125 280)" fill="#5a9040" opacity="0.8"/>
+    <ellipse cx="125" cy="280" rx="65" ry="13" transform="rotate(25 125 280)" fill="#4a8030" opacity="0.7"/>
+    <ellipse cx="125" cy="400" rx="60" ry="12" transform="rotate(-35 125 400)" fill="#5a9040" opacity="0.7"/>
+    <rect x="60" y="100" width="7" height="380" rx="3.5" fill="#3a7030" opacity="0.3"/>
+    <ellipse cx="63" cy="200" rx="50" ry="11" transform="rotate(-20 63 200)" fill="#5a9040" opacity="0.5"/>
+    <ellipse cx="63" cy="360" rx="55" ry="12" transform="rotate(22 63 360)" fill="#5a9040" opacity="0.5"/>
+  </svg>
+  <svg style="position:absolute;bottom:0;right:-20px;width:240px;opacity:0.13;transform:scaleX(-1)" viewBox="0 0 260 480" xmlns="http://www.w3.org/2000/svg">
+    <rect x="120" y="50" width="10" height="430" rx="5" fill="#3a7030" opacity="0.5"/>
+    <ellipse cx="125" cy="160" rx="62" ry="13" transform="rotate(-28 125 160)" fill="#5a9040" opacity="0.8"/>
+    <ellipse cx="125" cy="160" rx="58" ry="12" transform="rotate(22 125 160)" fill="#4a8030" opacity="0.7"/>
+    <ellipse cx="125" cy="320" rx="68" ry="14" transform="rotate(-22 125 320)" fill="#5a9040" opacity="0.8"/>
+    <ellipse cx="125" cy="320" rx="63" ry="13" transform="rotate(28 125 320)" fill="#4a8030" opacity="0.7"/>
+  </svg>`;
+  deco.innerHTML = svg;
+  // 반딧불 효과
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    const size = 3 + Math.random() * 3;
+    el.style.cssText = `position:absolute;width:${size}px;height:${size}px;background:rgba(180,240,120,0.8);border-radius:50%;left:${Math.random()*100}%;top:${20+Math.random()*70}%;box-shadow:0 0 ${size*3}px rgba(150,220,80,0.6);animation:twinkleGlow ${2+Math.random()*3}s ease-in-out ${Math.random()*3}s infinite;`;
+    deco.appendChild(el);
+  }
+  if (!document.getElementById('twinkleStyle')) {
+    const s = document.createElement('style');
+    s.id = 'twinkleStyle';
+    s.textContent = '@keyframes twinkleGlow{0%,100%{opacity:0.1}50%{opacity:0.9}}';
+    document.head.appendChild(s);
+  }
+}
+
+// ── 단풍잎 ────────────────────────────────────────────
+function makeMapleLeaves() {
+  const deco = document.getElementById('season-deco');
+  // 배경 나무
+  const tree = `<svg style="position:absolute;bottom:0;left:-40px;width:300px;opacity:0.13" viewBox="0 0 280 520" xmlns="http://www.w3.org/2000/svg">
+    <rect x="128" y="220" width="22" height="300" rx="11" fill="#5a3010"/>
+    <rect x="120" y="280" width="14" height="80" rx="7" fill="#5a3010" transform="rotate(-30 120 280)"/>
+    <rect x="145" y="300" width="12" height="70" rx="6" fill="#5a3010" transform="rotate(25 145 300)"/>
+    <ellipse cx="140" cy="180" rx="100" ry="80" fill="#c05820"/>
+    <ellipse cx="85" cy="150" rx="75" ry="62" fill="#d06820"/>
+    <ellipse cx="195" cy="150" rx="75" ry="62" fill="#b84818"/>
+    <ellipse cx="140" cy="110" rx="85" ry="65" fill="#e07828"/>
+    <ellipse cx="140" cy="140" rx="65" ry="55" fill="#d86030"/>
+  </svg>`;
+  deco.innerHTML = tree;
+  // 낙엽 (단풍잎 모양 SVG)
+  const leafColors = ['#D2691E','#CD5C5C','#B8860B','#A0522D','#CC6600','#B03010'];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('div');
+    el.className = 'petal';
+    const size = 14 + Math.random() * 12;
+    const col = leafColors[Math.floor(Math.random() * leafColors.length)];
+    const drift = (Math.random() - 0.5) * 250;
+    const spin = 360 + Math.random() * 720;
+    const dur = 7 + Math.random() * 9;
+    const delay = Math.random() * 12;
+    // 단풍잎 모양
+    el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 2 L12 7 L17 5 L13 9 L18 12 L13 11 L14 17 L10 13 L6 17 L7 11 L2 12 L7 9 L3 5 L8 7 Z" fill="${col}" opacity="0.85"/>
+    </svg>`;
+    el.style.cssText = `left:${Math.random()*100}%;top:-30px;--drift:${drift}px;--spin:${spin}deg;animation-duration:${dur}s;animation-delay:-${delay}s;`;
+    deco.appendChild(el);
+  }
+}
+
+// ── 눈꽃 ──────────────────────────────────────────────
+function makeSnowflakes() {
+  const deco = document.getElementById('season-deco');
+  // 배경 소나무 실루엣
+  const pine = `<svg style="position:absolute;bottom:0;left:-30px;width:260px;opacity:0.1" viewBox="0 0 220 500" xmlns="http://www.w3.org/2000/svg">
+    <rect x="102" y="350" width="16" height="150" rx="8" fill="#3a3028"/>
+    <polygon points="110,50 40,200 180,200" fill="#2a5020"/>
+    <polygon points="110,120 30,280 190,280" fill="#305828"/>
+    <polygon points="110,200 20,360 200,360" fill="#386030"/>
+    <ellipse cx="110" cy="45" rx="15" ry="12" fill="white" opacity="0.6"/>
+    <ellipse cx="55" cy="195" rx="20" ry="10" fill="white" opacity="0.5"/>
+    <ellipse cx="165" cy="195" rx="20" ry="10" fill="white" opacity="0.5"/>
+  </svg>
+  <svg style="position:absolute;bottom:0;right:-20px;width:220px;opacity:0.09;transform:scaleX(-1)" viewBox="0 0 220 500" xmlns="http://www.w3.org/2000/svg">
+    <rect x="102" y="380" width="16" height="120" rx="8" fill="#3a3028"/>
+    <polygon points="110,80 45,220 175,220" fill="#2a5020"/>
+    <polygon points="110,150 35,300 185,300" fill="#305828"/>
+    <polygon points="110,230 25,380 195,380" fill="#386030"/>
+  </svg>`;
+  deco.innerHTML = pine;
+  // 눈꽃
+  for (let i = 0; i < 28; i++) {
+    const el = document.createElement('div');
+    el.className = 'petal';
+    const size = 6 + Math.random() * 10;
+    const drift = (Math.random() - 0.5) * 120;
+    const spin = 180 + Math.random() * 180;
+    const dur = 8 + Math.random() * 12;
+    const delay = Math.random() * 15;
+    const opacity = 0.4 + Math.random() * 0.4;
+    el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+      <line x1="10" y1="1" x2="10" y2="19" stroke="rgba(180,210,255,${opacity+0.2})" stroke-width="1.5"/>
+      <line x1="1" y1="10" x2="19" y2="10" stroke="rgba(180,210,255,${opacity+0.2})" stroke-width="1.5"/>
+      <line x1="3" y1="3" x2="17" y2="17" stroke="rgba(180,210,255,${opacity})" stroke-width="1.2"/>
+      <line x1="17" y1="3" x2="3" y2="17" stroke="rgba(180,210,255,${opacity})" stroke-width="1.2"/>
+      <circle cx="10" cy="10" r="2" fill="rgba(220,235,255,0.9)"/>
+    </svg>`;
+    el.style.cssText = `left:${Math.random()*100}%;top:-20px;--drift:${drift}px;--spin:${spin}deg;animation-duration:${dur}s;animation-delay:-${delay}s;`;
+    deco.appendChild(el);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// 날짜·명언 유틸
+// ══════════════════════════════════════════════════════
+function getDayOfYear(now) {
+  return Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+}
+
+function getDailyQuote(dayOfYear) {
+  return quotes[dayOfYear % quotes.length];
+}
+
+function formatDate(now) {
+  const days   = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+  const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  return `${now.getFullYear()}년 ${months[now.getMonth()]} ${now.getDate()}일 · ${days[now.getDay()]}`;
+}
+
+// ══════════════════════════════════════════════════════
+// 날씨 (wttr.in)
+// ══════════════════════════════════════════════════════
+function weatherIcon(code) {
+  const c = parseInt(code);
+  if (c===113) return '☀️';
+  if (c===116) return '🌤️';
+  if (c===119||c===122) return '☁️';
+  if ([143,248,260].includes(c)) return '🌫️';
+  if ([176,263,266,293,296].includes(c)) return '🌦️';
+  if ([299,302,305,308,353,356,359].includes(c)) return '🌧️';
+  if ([179,182,185,227,230,323,326,329,332,335,338,368,371,374,377].includes(c)) return '❄️';
+  if ([386,389,392,395].includes(c)) return '⛈️';
+  return '🌡️';
+}
+
+async function loadWeather() {
+  const box = document.getElementById('weatherBox');
+  try {
+    const res  = await fetch('https://wttr.in/Seoul?format=j1');
+    const data = await res.json();
+    const cur  = data.current_condition[0];
+    const day  = data.weather[0];
+    const icon = weatherIcon(cur.weatherCode);
+    const desc = cur.lang_ko?.[0]?.value || cur.weatherDesc[0].value;
+    const tNow = Math.round(cur.temp_C);
+    const tMax = Math.round(day.maxtempC);
+    const tMin = Math.round(day.mintempC);
+    box.innerHTML = `
+      <div><div class="weather-location">📍 서울 · 경기</div></div>
+      <div class="weather-main">
+        <span class="weather-icon">${icon}</span>
+        <div>
+          <div class="weather-temp">${tNow}°C &nbsp;<span class="weather-desc">${desc}</span></div>
+          <div class="weather-range">최고 ${tMax}° · 최저 ${tMin}°</div>
+        </div>
+      </div>`;
+  } catch (e) {
+    box.innerHTML = '<span class="weather-loading">날씨 정보를 가져올 수 없습니다</span>';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// 초기화
+// ══════════════════════════════════════════════════════
+function init() {
+  const now     = new Date();
+  const dayNum  = getDayOfYear(now);
+  const month   = now.getMonth() + 1;
+  const season  = getSeason(month);
+  const sData   = SEASONS[season];
+  const palette = sData.palettes[dayNum % sData.palettes.length];
+
+  // 팔레트 적용
+  applyPalette(palette);
+
+  // 오버레이
+  document.getElementById('natureOverlay').style.background = sData.overlay(dayNum);
+
+  // 계절 장식
+  sData.makeDecos();
+
+  // 계절 태그
+  document.getElementById('seasonTag').textContent = sData.label;
+
+  // 날짜
+  document.getElementById('dateDisplay').textContent = formatDate(now);
+
+  // 명언
+  const q = getDailyQuote(dayNum);
+  document.getElementById('originBadge').textContent  = q.origin;
+  document.getElementById('quoteText').textContent    = q.text;
+  document.getElementById('authorText').textContent   = q.author;
+  const origEl = document.getElementById('quoteOriginal');
+  if (q.original) { origEl.textContent = q.original; }
+  else            { origEl.style.display = 'none'; }
+
+  // 날씨
+  loadWeather();
+}
+
+init();
+</script>
+</body>
+</html>
